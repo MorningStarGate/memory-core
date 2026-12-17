@@ -10,7 +10,7 @@ Memory Core stores conversations in a local SQLite file. It lets a person turn m
 
 **License** — The [Apache License, Version 2.0](LICENSE) applies to the source code, SQL files, example and documentation in this distribution to the extent of the rights the licensor is authorized to grant.
 
-**Contents** — This source distribution includes the Python package, two SQL resources, a Spanish-language example and English documentation.
+**Contents** — This source distribution includes the Python package, two SQL resources, a bilingual example and English documentation.
 
 [API reference](docs/API.md) · [Development and attribution](docs/ATTRIBUTION.md) · [Interactive example](examples/muestrario.py)
 
@@ -30,28 +30,51 @@ A reviewer sees the proposed text, both sources and the intended decision. They 
 
 Archiving removes eligibility. Restoring a revision does not revive an invalidated selection. Cancellation cannot retrieve bytes already returned.
 
-## Try the example in a working copy
+## Bilingual example V1.1 · Ejemplo bilingüe V1.1
 
-Use a writable, extracted copy with its directory structure intact. The reference environment was 64-bit Windows, CPython 3.11.9 and SQLite 3.45.1. Python must include the standard `sqlite3` module. No third-party Python packages are needed. This snapshot is intended for use from source.
+### English (default)
 
-From the directory containing this README, use a UTF-8 terminal.
+Use a UTF-8 terminal at the root of a writable, extracted copy. Keep the directory structure intact. The reference environment is 64-bit Windows, CPython 3.11.9 and SQLite 3.45.1. Python must include the standard `sqlite3` module. No third-party packages are needed.
 
 ```console
 python -I -S -B -X utf8 examples/muestrario.py
 ```
 
-The example keeps its original Spanish prompts and fictional data. Type one response per prompt. Only type `REGISTRAR` after checking the full review document and its SHA-256 hash. The uppercase confirmation words are case-sensitive.
+Use `--lang en` to select English explicitly. Only `en` and `es` are accepted. An unsupported language stops the example before it creates a workspace.
 
-| Goal | First prompt | Record this decision | Authorize preparation | Expected outcome |
-|---|---|---|---|---|
-| Leave the draft undecided | `omitir` | — | — | No review decision |
-| Reject the draft | `rechazar` | `REGISTRAR` | — | Rejection without preparation |
-| Confirm only | `confirmar` | `REGISTRAR` | `omitir` | Confirmation without a selection |
-| Confirm and prepare once | `confirmar` | `REGISTRAR` | `PREPARAR` | One local preparation, followed by cancellation |
+| Goal | Choose an action | Record decision | Authorize context |
+|---|---|---|---|
+| Leave the draft undecided | `skip` | — | — |
+| Reject the draft | `reject` | `REGISTER` | — |
+| Confirm only | `confirm` | `REGISTER` | `skip` |
+| Prepare once and cancel the selection | `confirm` | `REGISTER` | `PREPARE` |
 
-A dash means the prompt is skipped. At the registration prompt, any answer other than `REGISTRAR` leaves the draft undecided. The example prints the prepared byte count and does not display or transmit the context block.
+Enter one answer per prompt. A dash means there is no prompt. Check the full review document and its SHA-256 digest before typing `REGISTER`. Both uppercase words are case-sensitive. Any other answer at registration leaves the draft undecided. Only `PREPARE` at the separate authorization prompt creates a selection. The example shows the byte count and cancels the selection without printing or sending the block.
 
-The script creates a temporary directory under the working copy and attempts to remove it on exit. An interruption may leave a database behind. Cleanup is not secure erasure. Use fictional inputs only.
+### Español
+
+Abre una terminal UTF-8 en la raíz de una copia descomprimida con permiso de escritura. Conserva la estructura de carpetas. El entorno de referencia es Windows de 64 bits con CPython 3.11.9 y SQLite 3.45.1. Se necesita el módulo estándar `sqlite3`. No hace falta instalar paquetes externos.
+
+```console
+python -I -S -B -X utf8 examples/muestrario.py --lang es
+```
+
+Sin `--lang` se usa el inglés. También se admite `--lang en`. Los demás idiomas se rechazan antes de crear el espacio de trabajo.
+
+| Objetivo | Elegir acción | Registrar decisión | Autorizar contexto |
+|---|---|---|---|
+| Dejar el borrador sin decisión | `omitir` | — | — |
+| Rechazar el borrador | `rechazar` | `REGISTRAR` | — |
+| Solo confirmar | `confirmar` | `REGISTRAR` | `omitir` |
+| Preparar una vez y cancelar la selección | `confirmar` | `REGISTRAR` | `PREPARAR` |
+
+Escribe una respuesta por pregunta. El guion indica que ese paso se omite. Revisa el documento completo y su huella SHA-256 antes de escribir `REGISTRAR`. Escribe las dos palabras de autorización exactamente en mayúsculas. Cualquier otra respuesta al registrar deja el borrador sin decisión. Solo `PREPARAR` en la pregunta posterior crea una selección. El ejemplo muestra el número de bytes y cancela la selección sin imprimir ni enviar el bloque.
+
+### Data and privacy · Datos y privacidad
+
+The prompts and fictional data use the selected language. The review document stays in its original serialized form, including technical keys and decision codes. Use fictional inputs only. The example attempts to remove its temporary directory on exit. An interruption may leave a database behind. Cleanup is not secure erasure.
+
+Las preguntas y los datos ficticios usan el idioma elegido. El documento de revisión conserva su representación exacta, incluidas las claves técnicas y los códigos de decisión. Usa solo datos ficticios. El ejemplo intenta retirar su carpeta temporal al salir. Una interrupción puede dejar una base de datos. La limpieza no garantiza un borrado seguro.
 
 ## Source map
 
@@ -71,6 +94,6 @@ The Python import name remains [`aurora_memory_core`](src/aurora_memory_core/__i
 - **Local data.** The database retains source text, revisions and identifiers. The core does not encrypt the file or authenticate the operator reference. Keep databases, review documents, audit records, selections and context bytes private.
 - **Path constraints.** Workspaces must reside under the source tree. Relocating the package changes that boundary. See the [workspace rules](docs/API.md) before choosing a path.
 - **Delivery.** A caller-supplied consumer controls what happens to the bytes it receives. A committed preparation alone cannot establish receipt. Avoid automatic retries.
-- **Evidence.** The frozen core passed 78 synthetic cases in the reference environment. Four separate example flows were evaluated under the original example path. The English documentation and relocated example path have received static review only. The historical results do not establish production readiness, independent human usability or portability to other platforms.
+- **Evidence.** The frozen core passed 78 synthetic cases in the reference environment. Four separate flows covered the earlier Spanish example. The bilingual example V1.1 has its own evaluation, independent of the 78 core cases. The historical results do not establish production readiness, independent human usability or portability to other platforms.
 
 For the role of human direction and AI assistance, see the [attribution note](docs/ATTRIBUTION.md).

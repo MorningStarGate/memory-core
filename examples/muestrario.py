@@ -1,84 +1,153 @@
-"""Demostración interactiva con datos ficticios. No utiliza servicios externos."""
+"""Bilingual catalog example V1.1 for Memory Core 0.1.4, using fictional data."""
+import argparse
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 
 
-RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ / "src"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
 
 import aurora_memory_core as mc
 
 
-def revisar(espacio, borrador):
-    print("Propuesta de recuerdo")
-    print(borrador.text)
-    for mensaje in mc.get_sources(espacio, borrador.revision_id):
-        print(f"Fuente {mensaje.position} · {mensaje.content}")
+TEXT = {
+    "en": {
+        "title": "Paper pigment catalog",
+        "first": "The Q7 ochre swatch was on the blue shelf.",
+        "correction": "Inventory correction. The Q7 swatch is on the green shelf.",
+        "draft": "The Q7 ochre swatch is stored on the green shelf.",
+        "operator": "fictional-operator",
+        "proposal": "Proposed memory",
+        "source": "Source",
+        "confirm": "confirm",
+        "reject": "reject",
+        "skip": "skip",
+        "intent": "Which decision would you like to review?",
+        "document": "Full document for local review",
+        "hash": "SHA-256 digest",
+        "register": "REGISTER",
+        "record_prompt": "Type {register} to record this exact decision",
+        "undecided": "The draft remains undecided for this session.",
+        "rejected": "Revision rejected. No context was prepared.",
+        "ineligible": "The revision is not eligible. No context was prepared.",
+        "prepare": "PREPARE",
+        "context_prompt": "Revision confirmed. Type {prepare} to authorize only this revision for this session",
+        "unselected": "No selection was created.",
+        "prepared": "Local preparation complete · {size} bytes",
+        "cancelled": "Selection cancelled. The context block was neither printed nor sent.",
+        "interrupted": "Session interrupted. The operation will not be repeated.",
+        "error": "Operation stopped",
+    },
+    "es": {
+        "title": "Catálogo de pigmentos de papel",
+        "first": "La ficha de ocre Q7 quedó en la balda azul.",
+        "correction": "Corrección de inventario. La ficha Q7 está en la balda verde.",
+        "draft": "La ficha de ocre Q7 se guarda en la balda verde.",
+        "operator": "operador-ficticio",
+        "proposal": "Propuesta de recuerdo",
+        "source": "Fuente",
+        "confirm": "confirmar",
+        "reject": "rechazar",
+        "skip": "omitir",
+        "intent": "¿Qué decisión quieres revisar?",
+        "document": "Presentación completa para revisión local",
+        "hash": "Huella SHA-256",
+        "register": "REGISTRAR",
+        "record_prompt": "Escribe {register} para registrar esta decisión exacta",
+        "undecided": "El borrador queda sin decisión durante esta sesión.",
+        "rejected": "Revisión rechazada. No se preparó contexto.",
+        "ineligible": "La revisión no es elegible. No se preparó contexto.",
+        "prepare": "PREPARAR",
+        "context_prompt": "Revisión confirmada. Escribe {prepare} para autorizar solo esta revisión en esta sesión",
+        "unselected": "No se creó una selección.",
+        "prepared": "Preparación local completada · {size} bytes",
+        "cancelled": "Selección cancelada. El contenido del bloque no se imprime ni se envía.",
+        "interrupted": "Sesión interrumpida. No se repetirá la operación.",
+        "error": "Operación interrumpida",
+    },
+}
 
-    intencion = input("¿Qué decisión quieres revisar? [confirmar/rechazar/omitir] ").strip().casefold()
-    decision = {"confirmar": "CONFIRM", "rechazar": "REJECT"}.get(intencion)
+
+def language():
+    parser = argparse.ArgumentParser(
+        description="Review a fictional memory. / Revisa un recuerdo ficticio.",
+        allow_abbrev=False,
+    )
+    parser.add_argument(
+        "--lang", choices=tuple(TEXT), default="en",
+        help="English (default) or Spanish. / Inglés (por defecto) o español.",
+    )
+    return parser.parse_args().lang
+
+
+def review(workspace, draft, ui):
+    print(ui["proposal"])
+    print(draft.text)
+    for message in mc.get_sources(workspace, draft.revision_id):
+        print(f"{ui['source']} {message.position} · {message.content}")
+
+    options = "/".join(ui[key] for key in ("confirm", "reject", "skip"))
+    intent = input(f"{ui['intent']} [{options}] ").strip().casefold()
+    decision = {ui["confirm"]: "CONFIRM", ui["reject"]: "REJECT"}.get(intent)
     if decision is None:
         return None
 
-    operador = "operador-ficticio"
-    documento = mc.present_review(espacio, borrador.revision_id, operador, decision)
-    print("Presentación completa para revisión local")
-    print(documento.document.decode("utf-8"))
-    print(f"Huella SHA-256 · {documento.sha256}")
-    if input("Escribe REGISTRAR para aceptar esta decisión exacta ").strip() != "REGISTRAR":
+    operator = ui["operator"]
+    presentation = mc.present_review(workspace, draft.revision_id, operator, decision)
+    print(ui["document"])
+    # Keep the exact MC-REVIEW-1 bytes behind the displayed digest.
+    print(presentation.document.decode("utf-8"))
+    print(f"{ui['hash']} · {presentation.sha256}")
+    if input(ui["record_prompt"].format(**ui) + " ").strip() != ui["register"]:
         return None
-    return mc.submit_review(espacio, borrador.revision_id, documento, operador, decision)
+    return mc.submit_review(workspace, draft.revision_id, presentation, operator, decision)
 
 
-def muestrario(espacio):
-    conversacion = mc.create_conversation(espacio, "Catálogo de pigmentos de papel")
-    inicial = mc.append_message(
-        espacio, conversacion, "user", "La ficha de ocre Q7 quedó en la balda azul."
-    )
-    correccion = mc.append_message(
-        espacio, conversacion, "user", "Corrección de inventario. La ficha Q7 está en la balda verde."
-    )
-    borrador = mc.create_memory(
-        espacio, "La ficha de ocre Q7 se guarda en la balda verde.",
-        [inicial.ref, correccion.ref],
-    )
-    revision = revisar(espacio, borrador)
+def catalog(workspace, ui):
+    conversation = mc.create_conversation(workspace, ui["title"])
+    first = mc.append_message(workspace, conversation, "user", ui["first"])
+    correction = mc.append_message(workspace, conversation, "user", ui["correction"])
+    draft = mc.create_memory(workspace, ui["draft"], [first.ref, correction.ref])
+    revision = review(workspace, draft, ui)
     if revision is None:
-        print("El borrador queda sin decisión durante esta sesión.")
+        print(ui["undecided"])
+        return
+    if revision.state == "REJECTED":
+        print(ui["rejected"])
         return
     if revision.state != "CONFIRMED" or not revision.eligible:
-        print("La revisión no es elegible. No se prepara contexto.")
+        print(ui["ineligible"])
         return
 
-    permiso = input("Escribe PREPARAR para autorizar solo esta revisión en esta sesión ")
-    if permiso.strip() != "PREPARAR":
-        print("No se creó una selección.")
+    if input(ui["context_prompt"].format(**ui) + " ").strip() != ui["prepare"]:
+        print(ui["unselected"])
         return
 
-    seleccion = mc.create_selection(espacio, [revision.revision_id])
+    selection = mc.create_selection(workspace, [revision.revision_id])
     try:
-        bloque = mc.prepare_context(espacio, seleccion, max_memories=1, max_bytes=4096)
-        print(f"Preparación local completada · {len(bloque)} bytes")
+        block = mc.prepare_context(workspace, selection, max_memories=1, max_bytes=4096)
+        print(ui["prepared"].format(size=len(block)))
     finally:
-        mc.cancel_selection(espacio, seleccion)
-    print("Selección cancelada. El contenido del bloque no se imprime ni se envía.")
+        mc.cancel_selection(workspace, selection)
+    print(ui["cancelled"])
 
 
 def main():
-    with TemporaryDirectory(dir=RAIZ, prefix="muestrario_") as carpeta:
-        espacio = mc.create_workspace(Path(carpeta) / "catalogo.sqlite")
-        try:
-            muestrario(espacio)
-        finally:
-            mc.close_workspace(espacio)
+    ui = TEXT[language()]
+    try:
+        with TemporaryDirectory(dir=ROOT, prefix="muestrario_") as folder:
+            workspace = mc.create_workspace(Path(folder) / "catalogo.sqlite")
+            try:
+                catalog(workspace, ui)
+            finally:
+                mc.close_workspace(workspace)
+    except (EOFError, KeyboardInterrupt):
+        print(ui["interrupted"])
+    except mc.CoreError as error:
+        print(f"{ui['error']} · {error.code.value}", file=sys.stderr)
+        raise SystemExit(1) from None
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except (EOFError, KeyboardInterrupt):
-        print("Sesión interrumpida. No se repetirá la operación.")
-    except mc.CoreError as error:
-        print(f"Operación interrumpida · {error.code.value}", file=sys.stderr)
-        raise SystemExit(1) from None
+    main()
