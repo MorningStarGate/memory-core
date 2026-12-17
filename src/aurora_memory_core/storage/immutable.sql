@@ -1,0 +1,39 @@
+CREATE TRIGGER immutable_messages_update BEFORE UPDATE ON messages
+BEGIN
+    SELECT RAISE(ABORT, 'IMMUTABLE_MESSAGES');
+END;
+
+CREATE TRIGGER immutable_messages_delete BEFORE DELETE ON messages
+BEGIN
+    SELECT RAISE(ABORT, 'IMMUTABLE_MESSAGES');
+END;
+
+CREATE TRIGGER immutable_memory_sources_update BEFORE UPDATE ON memory_sources
+BEGIN
+    SELECT RAISE(ABORT, 'IMMUTABLE_MEMORY_SOURCES');
+END;
+
+CREATE TRIGGER immutable_memory_sources_delete BEFORE DELETE ON memory_sources
+BEGIN
+    SELECT RAISE(ABORT, 'IMMUTABLE_MEMORY_SOURCES');
+END;
+
+CREATE TRIGGER immutable_memory_revisions_update BEFORE UPDATE ON memory_revisions
+BEGIN
+    SELECT RAISE(ABORT, 'IMMUTABLE_MEMORY_REVISIONS');
+END;
+
+CREATE TRIGGER immutable_memory_revisions_delete BEFORE DELETE ON memory_revisions
+BEGIN
+    SELECT RAISE(ABORT, 'IMMUTABLE_MEMORY_REVISIONS');
+END;
+
+CREATE TRIGGER immutable_audit_events_update BEFORE UPDATE ON audit_events
+BEGIN
+    SELECT RAISE(ABORT, 'IMMUTABLE_AUDIT_EVENTS');
+END;
+
+CREATE TRIGGER immutable_audit_events_delete BEFORE DELETE ON audit_events
+BEGIN
+    SELECT RAISE(ABORT, 'IMMUTABLE_AUDIT_EVENTS');
+END;
